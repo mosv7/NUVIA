@@ -26,7 +26,7 @@ const day = (value) => {
     : NaN;
 };
 
-function validQuery(query, withDailySeries) {
+function validQuery(query) {
   if (
     Object.entries(query).some(
       ([key, value]) =>
@@ -65,12 +65,6 @@ function validQuery(query, withDailySeries) {
   const to = endDate ? day(endDate) : undefined;
   if ((startDate && !Number.isFinite(from)) || (endDate && !Number.isFinite(to)) || from > to)
     return false;
-  if (
-    withDailySeries &&
-    from !== undefined &&
-    (to ?? Date.now()) - from >= 366 * millisecondsPerDay
-  )
-    return false;
   return true;
 }
 
@@ -80,12 +74,23 @@ module.exports = (req, res, next) => {
     if (req.user?.type !== 'owner' || !req.user.businessId) {
       return res.status(403).json({ success: false, message: 'Business owner required' });
     }
-    const dailySeries =
-      ['/api/overview', '/api/sentiment'].includes(req.baseUrl) && req.path === '/trends';
-    if (!validQuery(req.query, dailySeries)) {
+    if (!validQuery(req.query)) {
       return res.status(400).json({ success: false, message: 'Invalid analytics filters' });
     }
     res.set('Cache-Control', 'no-store');
     return next();
   });
+};
+
+module.exports.validateDailyRange = (req, res, next) => {
+  const { startDate, endDate } = req.query;
+  // Both trend services default to the last 30 days when no start is supplied.
+  if (startDate) {
+    const end = endDate ? day(endDate) : new Date().setUTCHours(0, 0, 0, 0);
+    const span = end - day(startDate);
+    if (span < 0 || span >= 366 * millisecondsPerDay) {
+      return res.status(400).json({ success: false, message: 'Invalid analytics filters' });
+    }
+  }
+  return next();
 };

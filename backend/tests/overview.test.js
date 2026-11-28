@@ -114,6 +114,21 @@ test('analytics counts submissions without presenting baseline sentiment or an i
   assert.equal(topics.summary.mostFrequentTopic.name, 'Service');
   assert.equal(topics.summary.selectedComplaintCluster.name, null);
   assert.equal(topics.summary.selectedComplaintCluster.mentions, 0);
+  await CustomerResponse.updateOne(
+    { businessId, number: 1 },
+    {
+      $push: {
+        'analysis.aspects': { ...aspect, name: 'Price', score: -0.5, polarity: 'negative' },
+      },
+    },
+  );
+  const comparison = (await agent.get('/api/branch-comparison' + query).expect(200)).body.data;
+  assert.equal(comparison.summary.overallPositiveSentiment, '50%');
+  assert.equal(comparison.notableDifferences.length, 1);
+  assert.match(comparison.notableDifferences[0].title, /Service/);
+  const empty = (await agent.get('/api/branch-comparison?endDate=2025-01-01').expect(200)).body
+    .data;
+  assert.equal(empty.summary.overallPositiveSentiment, null);
   const endpoints = [
     '/api/overview/trends',
     '/api/overview/aspect-scores',
