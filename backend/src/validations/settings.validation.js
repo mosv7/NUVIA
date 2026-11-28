@@ -97,6 +97,8 @@ const strongPassword = (field) =>
     .withMessage('Password is required')
     .isLength({ min: 12, max: 64 })
     .withMessage('Use 12 to 64 characters')
+    .isByteLength({ max: 72 })
+    .withMessage('Password must be at most 72 UTF-8 bytes')
     .matches(/[A-Za-z]/)
     .withMessage('Include a letter')
     .matches(/\d/)

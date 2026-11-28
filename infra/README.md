@@ -20,3 +20,5 @@ for a fresh checkout or a health-only CI run. Both modes keep models out of
 images and preserve the separate MongoDB volume. `pnpm test:infra:config` checks
 resolved synthetic configuration using Docker Compose CLI without requiring a
 daemon or reading private root environment files; it never prints resolved secrets.
+
+The Compose API trusts one proxy hop because only nginx publishes the web port. nginx replaces forwarding headers with the peer address it observed. Set `TRUST_SINGLE_PROXY=true` only for an API reachable exclusively through one trusted proxy that overwrites the client address. Direct development servers use the socket address.

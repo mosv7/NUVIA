@@ -36,7 +36,7 @@ Request validation and business errors follow the backend route/service contract
 
 Publishing persists survey status. The connected public form collects responses through the versioned submission contract below. Survey management CSV is separate from feedback export. [AI integration APIs](ai.md) exist under `/api/ai`, with authenticated FastAPI transport and independent capability/quality gates. The connected owner assistant uses the retrieval contract below.
 
-Reset tokens are single-use. Development file mail writes private `{text}` messages directly to root `.local/mail` without a worker. SMTP requires explicit configuration and testing. Old UUID account/workspace data is not automatically migrated into the ObjectId backend. Read [backend operations](../development/backend.md) before choosing a database.
+Reset links are single-use and bound to the original owner, email and credential version. A password change or global sign-out invalidates outstanding links. Links issued before owner binding require a fresh recovery request. Development file mail writes private `{text}` messages directly to root `.local/mail` without a worker. SMTP requires explicit configuration and testing. Old UUID account/workspace data is not automatically migrated into the ObjectId backend. Read [backend operations](../development/backend.md) before choosing a database.
 
 ## Settings and security
 

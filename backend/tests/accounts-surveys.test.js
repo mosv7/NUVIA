@@ -153,11 +153,33 @@ test('manual questions, templates, publishing, and foreign resource ownership', 
   await owner.agent.get('/api/surveys/summary').expect(200);
 });
 
+test('new passwords accept the bcrypt byte boundary for bilingual input', async () => {
+  const record = {
+    name: 'Synthetic Owner',
+    email: 'password-boundary@example.test',
+    preferredLanguage: 'ar',
+  };
+  const submit = (password) =>
+    request(app)
+      .post('/api/auth/register')
+      .send({
+        ...record,
+        password,
+        passwordConfirmation: password,
+      });
+  const password = 'Aa1!' + 'م'.repeat(34);
+  assert.equal(Buffer.byteLength(password), 72);
+  await submit(password + 'a').expect(400);
+  await submit(password).expect(201);
+});
+
 test('password-reset token is single-use and invalidates existing cookie and bearer sessions', async () => {
-  const { agent, mutate, token } = await browser('reset@example.test');
+  const { agent, mutate, token, user } = await browser('reset@example.test');
   const resetToken = crypto.randomBytes(32).toString('hex');
   const PasswordReset = require('../src/models/passwordReset.model');
   await PasswordReset.create({
+    _id: user.id,
+    tokenVersion: 0,
     email: 'reset@example.test',
     tokenHash: crypto.createHash('sha256').update(resetToken).digest('hex'),
     expiresAt: new Date(Date.now() + 60000),

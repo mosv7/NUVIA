@@ -14,21 +14,23 @@ const hashToken = (token) => crypto.createHash('sha256').update(token).digest('h
 
 // Always resolves without revealing whether the email exists.
 const requestReset = async ({ email }) => {
-  const owner = await BusinessOwner.findOne({ email, status: 'active' });
-
-  const account = owner;
+  const account = await BusinessOwner.findOne({ email, status: 'active' }).select(
+    'name +tokenVersion',
+  );
   if (!account) return;
 
-  // one live token per email
-  await PasswordReset.deleteMany({ email });
-
   const token = crypto.randomBytes(32).toString('hex');
-
-  await PasswordReset.create({
-    email,
-    tokenHash: hashToken(token),
-    expiresAt: new Date(Date.now() + TTL_MINUTES * 60 * 1000),
-  });
+  // The owner's immutable ID gives concurrent requests a single reset record.
+  await PasswordReset.findOneAndUpdate(
+    { _id: account._id },
+    {
+      email,
+      tokenVersion: account.tokenVersion ?? 0,
+      tokenHash: hashToken(token),
+      expiresAt: new Date(Date.now() + TTL_MINUTES * 60 * 1000),
+    },
+    { upsert: true, runValidators: true },
+  );
 
   const resetUrl = `${appOrigin()}/#/reset?token=${token}`;
   const { subject, html, text } = resetPasswordEmail({
@@ -40,37 +42,45 @@ const requestReset = async ({ email }) => {
   await sendMail({ to: email, subject, html, text });
 };
 
-const findValidReset = (token) =>
-  PasswordReset.findOne({
-    tokenHash: hashToken(token),
-    expiresAt: { $gt: new Date() },
-  });
+class InvalidResetLink extends Error {
+  constructor() {
+    super('Reset link is invalid or has expired');
+  }
+}
+
+const currentOwner = (reset) => ({
+  _id: reset._id,
+  email: reset.email,
+  tokenVersion: reset.tokenVersion === 0 ? { $in: [0, null] } : reset.tokenVersion,
+  status: 'active',
+});
+
+const liveToken = (token) => ({
+  tokenHash: hashToken(token),
+  expiresAt: { $gt: new Date() },
+  tokenVersion: { $exists: true },
+});
 
 const verifyToken = async ({ token }) => {
-  const reset = await findValidReset(token);
-  if (!reset) throw new Error('Reset link is invalid or has expired');
+  const reset = await PasswordReset.findOne(liveToken(token)).lean();
+  if (!reset || !(await BusinessOwner.exists(currentOwner(reset)))) throw new InvalidResetLink();
 };
 
 const resetPassword = async ({ token, password }) => {
+  await verifyToken({ token });
   const passwordHash = await bcrypt.hash(password, 10);
   await mongoose.connection.transaction(async (session) => {
-    const reset = await PasswordReset.findOneAndDelete(
-      { tokenHash: hashToken(token), expiresAt: { $gt: new Date() } },
+    const reset = await PasswordReset.findOneAndDelete(liveToken(token), { session });
+    if (!reset) throw new InvalidResetLink();
+    const updated = await BusinessOwner.updateOne(
+      currentOwner(reset),
+      { $set: { passwordHash, passwordChangedAt: new Date() }, $inc: { tokenVersion: 1 } },
       { session },
     );
-    if (!reset) throw new Error('Reset link is invalid or has expired');
-    const owner = await BusinessOwner.findOne({ email: reset.email }).session(session);
-    await BusinessOwner.updateOne(
-      { email: reset.email, status: 'active' },
-      { $set: { passwordHash }, $inc: { tokenVersion: 1 } },
-      { session },
-    );
-    if (owner) {
-      await require('./session.service').revokeAll(owner._id, null, session);
-      await require('../models/emailChange.model').deleteOne({ ownerId: owner._id }, { session });
-    }
-    await PasswordReset.deleteMany({ email: reset.email }, { session });
+    if (!updated.matchedCount) throw new InvalidResetLink();
+    await require('./session.service').revokeAll(reset._id, null, session);
+    await require('../models/emailChange.model').deleteOne({ ownerId: reset._id }, { session });
   });
 };
 
-module.exports = { requestReset, verifyToken, resetPassword };
+module.exports = { requestReset, verifyToken, resetPassword, InvalidResetLink };

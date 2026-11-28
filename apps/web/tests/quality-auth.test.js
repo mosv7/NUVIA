@@ -23,6 +23,13 @@ describe('authentication validation', () => {
   );
   it('accepts existing login passwords without signup complexity rules', () =>
     expect(validateAuth('login', { ...valid, password: 'old' })).toEqual({}));
+  it('applies the byte limit to new credentials and preserves existing sign-in', () => {
+    const password = 'Ab3!' + 'م'.repeat(35);
+    expect(validateAuth('signup', { ...valid, password, confirm: password }).password).toBe(
+      'longPassword',
+    );
+    expect(validateAuth('login', { ...valid, password })).toEqual({});
+  });
   it('requires matching confirmation', () =>
     expect(validateAuth('reset', { ...valid, confirm: 'different' }).confirm).toBe('mismatch'));
   it('reset does not require an email', () =>

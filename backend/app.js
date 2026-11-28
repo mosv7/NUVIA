@@ -18,7 +18,12 @@ const trendsRoutes = require('./src/routes/overviewTrends.routes');
 const branchComparisonRoutes = require('./src/routes/branchComparison.routes');
 
 const app = express();
+if (process.env.TRUST_SINGLE_PROXY === 'true') app.set('trust proxy', 1);
 
+app.use('/api', (_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 app.use(
   cors({
     origin: (origin, done) => done(null, origin === appOrigin() ? origin : false),
