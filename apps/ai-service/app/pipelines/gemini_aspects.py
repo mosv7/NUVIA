@@ -42,9 +42,14 @@ def analysis_prompt():
     )
 
 
+def analysis_inputs(request):
+    # The worker uses database-derived IDs internally. Google only needs a batch-local ID.
+    return [{"id": f"r{i}", "text": source.text} for i, source in enumerate(request.texts)]
+
+
 def bind_analysis(raw, request, threshold):
     reviews = GeminiAnalysis.model_validate(raw).items
-    if [review.id for review in reviews] != [source.id for source in request.texts]:
+    if [review.id for review in reviews] != [item["id"] for item in analysis_inputs(request)]:
         raise ValueError("Analysis membership mismatch")
     items = []
     for review, source in zip(reviews, request.texts, strict=True):

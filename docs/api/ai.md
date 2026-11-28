@@ -9,13 +9,13 @@ In the private AI service environment set `AI_GENERATION_PROVIDER=gemini`,
 restart the AI service. The same selectors work in Compose. Keep the existing
 Node service URL and shared service token. The key belongs to Python.
 
-| Operation          | Data sent to Gemini                                                                 | When available                                             |
-| ------------------ | ----------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Feedback analysis  | Feedback text and its request ID, including batches from the stored-feedback worker | Reviewed profile or explicit `AI_BASELINE_MODE=true`       |
-| Answers            | Question and selected feedback excerpts with their request IDs                      | Experimental until its assistant profile has been reviewed |
-| Reports            | Supplied feedback excerpts, locale and optional objective                           | Reviewed profile or explicit `AI_BASELINE_MODE=true`       |
-| Survey suggestions | Industry, objective, question count and locale                                      | Reviewed profile or explicit `AI_BASELINE_MODE=true`       |
-| Summaries          | Supplied feedback excerpts and locale                                               | Matching reviewed summary profile                          |
+| Operation          | Data sent to Gemini                                                              | When available                                             |
+| ------------------ | -------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Feedback analysis  | Feedback text and a temporary batch ID, including stored-feedback worker batches | Reviewed profile or explicit `AI_BASELINE_MODE=true`       |
+| Answers            | Question and selected feedback excerpts with their request IDs                   | Experimental until its assistant profile has been reviewed |
+| Reports            | Supplied feedback excerpts, locale and optional objective                        | Reviewed profile or explicit `AI_BASELINE_MODE=true`       |
+| Survey suggestions | Industry, objective, question count and locale                                   | Reviewed profile or explicit `AI_BASELINE_MODE=true`       |
+| Summaries          | Supplied feedback excerpts and locale                                            | Matching reviewed summary profile                          |
 
 The single selector defaults all five operations to Gemini. Explicit
 `AI_ASSISTANT_PROVIDER` and `AI_SUMMARY_PROVIDER` take precedence, including

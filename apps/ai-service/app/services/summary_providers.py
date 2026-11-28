@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from app.pipelines.gemini_aspects import analysis_prompt, bind_analysis
+from app.pipelines.gemini_aspects import analysis_inputs, analysis_prompt, bind_analysis
 from app.schemas.ai import RESULTS, Summary
 from app.services.assistant_provider import assistant_prompt
 from app.services.interfaces import PROMPT_VERSION, prompt, validate_result
@@ -170,7 +170,11 @@ def generation_config(settings, operation):
                 "prompt_version": PROMPT_VERSION,
                 "schema": RESULTS[operation].model_json_schema(),
                 "adapter": "summary-http-v4" if operation == "summaries" else "gemini-http-v1",
-                **({"threshold": settings.threshold} if operation == "analyze" else {}),
+                **(
+                    {"threshold": settings.threshold, "aspect_adapter": "batch-spans-v1"}
+                    if operation == "analyze"
+                    else {}
+                ),
                 "output_tokens": output_tokens,
                 "timeout": settings.timeout,
                 "max_tokens": settings.max_tokens,
@@ -192,7 +196,12 @@ class GenerationProvider:
 
     def wire_request(self, request):
         config = self.config
-        user = json.dumps(request.model_dump(), ensure_ascii=False)
+        payload = (
+            {"texts": analysis_inputs(request)}
+            if self.operation == "analyze"
+            else request.model_dump()
+        )
+        user = json.dumps(payload, ensure_ascii=False)
         system = config.system
         headers = {"Content-Type": "application/json"}
         if config.provider == "gemini":

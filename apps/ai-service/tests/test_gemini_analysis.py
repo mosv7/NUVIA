@@ -36,22 +36,24 @@ def test_analyze_via_private_api(tmp_path, monkeypatch):
     }
     reply = {
         "items": [
-            {"id": "ar", "mentions": [aspect("الخدمة"), aspect("القهوة", "positive")]},
+            {"id": "r0", "mentions": [aspect("الخدمة"), aspect("القهوة", "positive")]},
             {
-                "id": "en",
+                "id": "r1",
                 "mentions": [
                     aspect("coffee", "positive", occurrence=1),
                     aspect("coffee", occurrence=2, aspect_confidence=0.6),
                 ],
             },
-            {"id": "empty", "mentions": []},
+            {"id": "r2", "mentions": []},
         ]
     }
 
     def provider(req):
         assert str(req.url).startswith("https://generativelanguage.googleapis.com/")
         body = json.loads(req.content)
-        assert json.loads(body["contents"][0]["parts"][0]["text"]) == payload
+        sent = json.loads(body["contents"][0]["parts"][0]["text"])["texts"]
+        assert [row["id"] for row in sent] == ["r0", "r1", "r2"]
+        assert [row["text"] for row in sent] == [row["text"] for row in payload["texts"]]
         assert body["generationConfig"]["maxOutputTokens"] == settings.analysis_output_tokens
         return httpx.Response(
             200,
@@ -82,6 +84,7 @@ def test_analyze_via_private_api(tmp_path, monkeypatch):
             response = await client.post("/api/v1/analyze", json=payload)
             assert response.status_code == 200
             ar, en, empty = response.json()["result"]["items"]
+            assert [ar["id"], en["id"], empty["id"]] == ["ar", "en", "empty"]
             assert ar["sentiment"] == "mixed" and ar["mentions"][0]["start"] == 2
             assert ar["contributing_ids"] == ["m0", "m1"]
             assert en["sentiment"] == "positive" and en["excluded_count"] == 1
@@ -110,14 +113,14 @@ def test_analyze_via_private_api(tmp_path, monkeypatch):
 def test_invalid_aspect_output_rejected(mentions):
     request = AnalyzeRequest(texts=[{"id": "a", "text": "cup cupboard"}])
     with pytest.raises(ValueError):
-        bind_analysis({"items": [{"id": "a", "mentions": mentions}]}, request, 0.7)
+        bind_analysis({"items": [{"id": "r0", "mentions": mentions}]}, request, 0.7)
 
 
 def test_review_membership_and_profile(tmp_path):
     request = AnalyzeRequest(texts=[{"id": "a", "text": "coffee"}, {"id": "b", "text": "cake"}])
     with pytest.raises(ValueError):
         bind_analysis(
-            {"items": [{"id": "b", "mentions": []}, {"id": "a", "mentions": []}]}, request, 0.7
+            {"items": [{"id": "r1", "mentions": []}, {"id": "r0", "mentions": []}]}, request, 0.7
         )
     s = replace(configuration(tmp_path), baseline=False)
     profile = generation_config(s, "analyze").profile
