@@ -22,16 +22,6 @@ class ModelManifest(BaseModel):
     input_format: Literal["review_aspect_pair_v1", "aspect_review_pair_v1"] | None
 
 
-def tokenizer_compat_options(directory):
-    config = json.loads((Path(directory) / "tokenizer_config.json").read_text(encoding="utf-8"))
-    extra = config.get("extra_special_tokens")
-    if isinstance(extra, list):
-        if not all(isinstance(token, str) for token in extra):
-            raise ValueError("Unsupported special token configuration")
-        return {"extra_special_tokens": {}, "additional_special_tokens": extra}
-    return {}
-
-
 def fingerprint(manifest):
     identity = {k: manifest[k] for k in ("alias", "adapter", "files", "input_format")}
     return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
@@ -42,6 +32,7 @@ def read_manifest(path):
     if path.stat().st_size > 1048576:
         raise ValueError("Model manifest too large")
     data = ModelManifest.model_validate_json(path.read_text(encoding="utf-8")).model_dump()
+    declared = set()
     for name, expected in data["files"].items():
         file = (path.parent / name).resolve()
         if (
@@ -51,6 +42,7 @@ def read_manifest(path):
             or not file.is_file()
         ):
             raise ValueError("Unsafe model artifact")
+        declared.add(file)
         with file.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         if digest != expected:
@@ -69,11 +61,9 @@ def read_manifest(path):
                 )
             ):
                 raise ValueError("Undeclared model shard")
-    # All loader inputs must be declared; undeclared tokenizer/config/weight files are forbidden.
-    for file in path.parent.iterdir():
-        if file.name == path.name:
-            continue
-        if file.suffix in (".json", ".txt", ".safetensors") and file.name not in data["files"]:
+    # Transformers also discovers auxiliary templates and tokenizer assets by filename.
+    for file in path.parent.rglob("*"):
+        if file.is_symlink() or (file.is_file() and file != path and file not in declared):
             raise ValueError("Undeclared model input")
     data["fingerprint"] = fingerprint(data)
     data["directory"] = str(path.parent)
