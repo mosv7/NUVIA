@@ -20,3 +20,13 @@ export function connectedSurveyUrl(shortCode, branchSlug) {
   if (branchSlug) params.set('branch', String(branchSlug));
   return `${origin}/#/public-survey?${params.toString()}`;
 }
+
+export function demoBookingUrl(value = import.meta.env?.VITE_DEMO_BOOKING_URL) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}

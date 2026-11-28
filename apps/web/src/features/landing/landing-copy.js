@@ -24,8 +24,8 @@ export const landingCopy = {
         'imgIcon1',
       ],
       [
-        'Trends before they become problems',
-        'Catch sudden drops and emerging complaints automatically, with every signal traced to real feedback.',
+        'Feedback trends over time',
+        'Compare response volume across dates and review the feedback behind each change.',
         'imgIcon3',
       ],
       [
@@ -40,7 +40,7 @@ export const landingCopy = {
       ],
       [
         'Prioritized actions',
-        'Turn thousands of comments into a focused report of what to fix first, why it matters, and what to do next.',
+        'Generate a report for a selected period and open the customer comments cited in it.',
         'imgIcon6',
       ],
       [
@@ -52,11 +52,11 @@ export const landingCopy = {
     stepsLabel: 'From comments to clarity',
     stepsTitle: 'Insight without the spreadsheet marathon.',
     steps: [
+      ['Collect', 'Publish a survey and share its link to collect responses in Arabic or English.'],
       [
-        'Collect',
-        'Share a survey by link or QR code, or bring feedback from the tools you already use.',
+        'Understand',
+        'Review comments and, when analysis is available, see which aspects customers mention.',
       ],
-      ['Understand', 'Our bilingual AI finds sentiment, aspects, topics, trends, and anomalies.'],
       ['Act', 'Get an evidence-backed briefing with your most important next moves.'],
     ],
     languageLabel: 'Language intelligence',
@@ -73,14 +73,9 @@ export const landingCopy = {
     demoLabel: 'See what your feedback has been hiding',
     demoTitle: 'Turn customer voices into your next advantage.',
     demoBody:
-      'Book a personalized walkthrough and see how NUVIA turns real-world feedback into decisions your team can trust.',
-    name: 'Name',
-    namePlaceholder: 'Your name',
-    email: 'Work email',
-    company: 'Company',
-    companyPlaceholder: 'Company name',
-    book: 'Book my demo',
-    demoNotice: 'Demo only: your details were checked. No booking or email was sent.',
+      'Explore a sample workspace and follow customer feedback from a survey response to the dashboard.',
+    openDemo: 'Open interactive demo',
+    book: 'Book a personalized walkthrough',
     product: 'Product',
     resources: 'Resources',
     companyTitle: 'Company',
@@ -121,7 +116,7 @@ export const landingCopy = {
       ],
       [
         'اكتشف المشكلات مبكرًا',
-        'رصد تلقائي للتراجع المفاجئ والشكاوى المتزايدة، مع الرجوع إلى التعليقات التي تكشف أسبابها.',
+        'قارن عدد الردود بين الفترات وارجع لتعليقات العملاء لفهم التغيّرات.',
         'imgIcon3',
       ],
       [
@@ -136,7 +131,7 @@ export const landingCopy = {
       ],
       [
         'اعرف ما يستحق الأولوية',
-        'حوّل آلاف التعليقات إلى تقرير موجز يوضح ما يحتاج إلى تحسين أولًا، ولماذا، وما الخطوة التالية.',
+        'أنشئ تقريرًا لفترة تختارها، وافتح تعليقات العملاء التي يستشهد بها.',
         'imgIcon5',
       ],
       [
@@ -148,13 +143,10 @@ export const landingCopy = {
     stepsLabel: 'من آراء العملاء إلى رؤية واضحة',
     stepsTitle: 'رؤى واضحة، بلا عناء الجداول.',
     steps: [
-      [
-        'جمع البيانات',
-        'شارك الاستبيان عبر الرابط أو رمز QR، أو أضف آراء العملاء من الأدوات التي تستخدمها بالفعل.',
-      ],
+      ['جمع البيانات', 'انشر استبيانًا وشارك رابطه لجمع ردود العملاء بالعربية أو الإنجليزية.'],
       [
         'فهم البيانات',
-        'يحلل الذكاء الاصطناعي الآراء باللغتين، ويكشف الانطباعات والموضوعات والاتجاهات والتناقضات.',
+        'راجع التعليقات، وعند توفّر التحليل استكشف جوانب التجربة التي يتحدّث عنها العملاء.',
       ],
       [
         'ابدأ بالخطوة المناسبة',
@@ -171,14 +163,9 @@ export const landingCopy = {
     demoLabel: 'اكتشف ما وراء آراء عملائك',
     demoTitle: 'اجعل آراء عملائك ميزة تنافسية.',
     demoBody:
-      'احجز عرضًا توضيحيًا يناسب احتياجاتك، واكتشف كيف تحول NUVIA آراء عملائك إلى قرارات يثق بها فريقك.',
-    name: 'الاسم',
-    namePlaceholder: 'اسمك',
-    email: 'البريد الإلكتروني للعمل',
-    company: 'الشركة',
-    companyPlaceholder: 'اسم الشركة',
+      'افتح مساحة عمل فيها بيانات تجريبية وتتبّع آراء العملاء من إجابة الاستبيان إلى لوحة المعلومات.',
+    openDemo: 'افتح العرض التفاعلي',
     book: 'احجز عرضًا توضيحيًا',
-    demoNotice: 'عرض تجريبي: تم التحقق من بياناتك، ولم يتم إرسال حجز أو بريد إلكتروني.',
     product: 'المنتج',
     resources: 'الموارد',
     companyTitle: 'الشركة',

@@ -2,11 +2,9 @@ import IntelligenceMotion from '../../components/ui/IntelligenceMotion.jsx';
 import { LanguageMenu } from '../../components/ui/ChoiceMenu.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { landingCopy } from './landing-copy.js';
-import { en, ar } from '../../lib/i18n/auth-copy.js';
+import { demoBookingUrl } from '../../config/links.js';
 import { asset } from '../../lib/assets.js';
-import Field from '../../components/ui/Field.jsx';
 import '../../styles/landing.css';
-import '../../styles/dashboard.css';
 export default function LandingPage({ language, setLanguage }) {
   const variant = 'decisions';
   const c =
@@ -18,18 +16,12 @@ export default function LandingPage({ language, setLanguage }) {
             heroEnd: '',
           }
         : landingCopy[language],
-    t = language === 'ar' ? ar : en,
     prefix = language === 'ar' ? 'land-ar' : 'land-en',
     icon = (name) => asset(`${prefix}-${name}.svg`);
-  const [values, setValues] = useState({ name: '', email: '', company: '' }),
-    [errors, setErrors] = useState({}),
-    [sent, setSent] = useState(false),
-    [busy, setBusy] = useState(false),
-    [selected, setSelected] = useState(null),
-    [toast, setToast] = useState('');
+  const [toast, setToast] = useState('');
+  const booking = demoBookingUrl();
   const pageRef = useRef(null),
-    dialogRef = useRef(null),
-    previewRef = useRef(null);
+    mobileNav = useRef(null);
   useEffect(() => {
     if (!window.IntersectionObserver) return;
     const observer = new IntersectionObserver(
@@ -44,18 +36,6 @@ export default function LandingPage({ language, setLanguage }) {
       { threshold: window.matchMedia('(max-width:700px)').matches ? 0.18 : 0.08 },
     );
     pageRef.current.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, [language]);
-  useEffect(() => {
-    if (selected !== null) dialogRef.current?.showModal();
-    else dialogRef.current?.close();
-  }, [selected]);
-  useEffect(() => {
-    if (!window.ResizeObserver) return;
-    const observer = new ResizeObserver(([entry]) =>
-      previewRef.current.style.setProperty('--dashboard-scale', entry.contentRect.width / 393.907),
-    );
-    observer.observe(previewRef.current);
     return () => observer.disconnect();
   }, [language]);
   useEffect(() => {
@@ -83,25 +63,6 @@ export default function LandingPage({ language, setLanguage }) {
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
       block: 'start',
     });
-  const change = (e) => {
-    setValues((v) => ({ ...v, [e.target.name]: e.target.value }));
-    setErrors((v) => ({ ...v, [e.target.name]: undefined }));
-    setSent(false);
-  };
-  const submit = async (e) => {
-    e.preventDefault();
-    if (busy) return;
-    const next = {};
-    if (!values.name.trim()) next.name = t.required;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) next.email = t.invalidEmail;
-    if (!values.company.trim()) next.company = t.required;
-    setErrors(next);
-    if (Object.keys(next).length) return;
-    setBusy(true);
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    setBusy(false);
-    setSent(true);
-  };
   const reserved = () => setToast(c.reserved);
   const brand = () => (
     <div className="brand">
@@ -111,23 +72,54 @@ export default function LandingPage({ language, setLanguage }) {
       <strong>NUVIA</strong>
     </div>
   );
+  const sectionLinks = () =>
+    [
+      ['platform', c.platform],
+      ['how-it-works', c.how],
+      ['language-intelligence', c.languages],
+    ].map(([id, label]) => (
+      <button
+        key={id}
+        onClick={() => {
+          mobileNav.current?.hidePopover?.();
+          scroll(id);
+        }}
+      >
+        {label}
+      </button>
+    ));
+  const navLabel = language === 'ar' ? 'التنقل الرئيسي' : 'Main navigation';
   return (
     <div
       className={`landing motion-preview motion-production motion-variant-${variant}`}
       ref={pageRef}
     >
-      <div className="landing-top">
-        <header className="landing-nav">
-          {brand()}
-          <nav aria-label={language === 'ar' ? 'التنقل الرئيسي' : 'Main navigation'}>
-            <button onClick={() => scroll('platform')}>{c.platform}</button>
-            <button onClick={() => scroll('how-it-works')}>{c.how}</button>
-            <button onClick={() => scroll('language-intelligence')}>{c.languages}</button>
+      <header className="landing-nav">
+        {brand()}
+        <nav aria-label={navLabel}>{sectionLinks()}</nav>
+        <div className="landing-mobile-navigation">
+          <button type="button" popoverTarget="landing-sections" aria-label={navLabel}>
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path d="M3 6h18M3 12h18M3 18h18" />
+            </svg>
+          </button>
+          <nav id="landing-sections" ref={mobileNav} popover="auto" aria-label={navLabel}>
+            {sectionLinks()}
           </nav>
-          <a className="landing-signin" href="#/login">
-            {c.signIn}
-          </a>
-        </header>
+        </div>
+        <a className="landing-signin" href="#/login">
+          {c.signIn}
+        </a>
+      </header>
+      <div className="landing-top">
         <section className="landing-hero landing-wrap">
           <div className="hero-copy">
             <p className="section-label hero-label">
@@ -148,7 +140,7 @@ export default function LandingPage({ language, setLanguage }) {
               <img src={icon('imgIcon11')} alt="" />
             </button>
           </div>
-          <div className="hero-dashboard" ref={previewRef} role="group" aria-label={c.previewLabel}>
+          <div className="hero-dashboard" role="group" aria-label={c.previewLabel}>
             <IntelligenceMotion language={language} variant={variant} />
           </div>
           <button
@@ -167,7 +159,7 @@ export default function LandingPage({ language, setLanguage }) {
           <p>{c.featuresBody}</p>
         </div>
         <div className="feature-grid">
-          {c.features.map(([title, body, img], i) => (
+          {c.features.map(([title, body, img]) => (
             <article className="feature-card reveal" key={title}>
               <span className="feature-icon">
                 <img src={icon(img)} alt="" />
@@ -244,41 +236,12 @@ export default function LandingPage({ language, setLanguage }) {
             <h2>{c.demoTitle}</h2>
             <p>{c.demoBody}</p>
           </div>
-          <form className="demo-form reveal" onSubmit={submit} noValidate>
-            <Field
-              name="name"
-              label={c.name}
-              placeholder={c.namePlaceholder}
-              value={values.name}
-              onChange={change}
-              error={errors.name}
-            />
-            <Field
-              name="email"
-              label={c.email}
-              placeholder="you@company.com"
-              type="email"
-              value={values.email}
-              onChange={change}
-              error={errors.email}
-            />
-            <Field
-              name="company"
-              label={c.company}
-              placeholder={c.companyPlaceholder}
-              value={values.company}
-              onChange={change}
-              error={errors.company}
-            />
-            <button type="submit" className="primary" disabled={busy}>
-              {busy ? t.loading : c.book}
-            </button>
-            {sent && (
-              <p className="notice" role="status">
-                {c.demoNotice}
-              </p>
-            )}
-          </form>
+          <div className="demo-options reveal">
+            <a className="primary" href={`/preview/?lang=${language}#/dashboard`}>
+              {c.openDemo}
+            </a>
+            {booking && <a href={booking}>{c.book}</a>}
+          </div>
         </div>
       </section>
       <footer className="landing-footer">
@@ -334,34 +297,6 @@ export default function LandingPage({ language, setLanguage }) {
           </button>
         </div>
       )}
-      <dialog
-        ref={dialogRef}
-        className="feature-dialog"
-        onCancel={() => setSelected(null)}
-        onClose={() => setSelected(null)}
-      >
-        {selected !== null && (
-          <>
-            <button className="dialog-close" onClick={() => setSelected(null)} aria-label={c.close}>
-              ×
-            </button>
-            <span className="feature-icon">
-              <img src={icon(c.features[selected][2])} alt="" />
-            </span>
-            <h2>{c.features[selected][0]}</h2>
-            <p>{c.features[selected][1]}</p>
-            <button
-              className="primary"
-              onClick={() => {
-                setSelected(null);
-                scroll('book-demo');
-              }}
-            >
-              {c.book}
-            </button>
-          </>
-        )}
-      </dialog>
     </div>
   );
 }
