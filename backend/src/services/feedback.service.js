@@ -353,7 +353,7 @@ const exportCsv = async (user, q) => {
   const businessId = requireBusinessId(user);
   const rows = await CustomerResponse.find(buildFilter(businessId, q))
     .select(
-      'number submittedAt branchId surveyId language channel analysis.overallSentiment analysis.aspects.name feedbackText',
+      'number submittedAt branchId surveyId language channel analysis.overallSentiment analysis.provenance.qualityStatus analysis.aspects.name feedbackText',
     )
     .sort(sortOf(q.sort))
     .limit(EXPORT_LIMIT)
