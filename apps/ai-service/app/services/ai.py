@@ -19,7 +19,7 @@ from app.services.interfaces import (
     baseline_prompt,
     validate_result,
 )
-from app.services.summary_providers import SummaryProvider, summary_config
+from app.services.summary_providers import GenerationProvider, SummaryProvider, generation_config
 from app.services.worker import ExecutionError, Supervisor
 
 
@@ -60,6 +60,7 @@ class AiService:
         self.comparison = comparison  # CLI only; never read from environment or HTTP input.
         self.summary_lock = threading.Lock()
         self.assistant_lock = threading.Lock()
+        self.generation_lock = threading.Lock()
         self.manifests = {}
         self.reasons = {}
         self.worker = None
@@ -73,7 +74,10 @@ class AiService:
     def _initialize(self):
         if self.initialized:
             return
-        for name in ("generation", "aspect", "polarity"):
+        names = [] if self.uses_remote("analyze") else ["aspect", "polarity"]
+        if any(not self.uses_remote(op) for op in OPERATIONS if op != "analyze"):
+            names.append("generation")
+        for name in names:
             try:
                 self.manifests[name] = read_manifest(
                     Path(self.settings.model_root) / name / "manifest.json"
@@ -98,13 +102,8 @@ class AiService:
         capabilities = {}
         dependencies = all(importlib.util.find_spec(n) for n in ("torch", "transformers"))
         for operation in OPERATIONS:
-            if operation == "answers" and self.settings.assistant_provider == "groq":
-                capabilities[operation] = self.assistant_capability(acceptance)
-                continue
-            if operation == "summaries" and not (
-                self.comparison and self.settings.summary_provider == "qwen"
-            ):
-                capabilities[operation] = self.summary_capability(acceptance)
+            if self.uses_remote(operation):
+                capabilities[operation] = self.remote_capability(operation, acceptance)
                 continue
             names = ("aspect", "polarity") if operation == "analyze" else ("generation",)
             models = {k: self.manifests[k] for k in names if k in self.manifests}
@@ -147,41 +146,21 @@ class AiService:
             }
         return {"schema_version": "1", "capabilities": capabilities}
 
-    def assistant_capability(self, acceptance):
-        try:
-            config = assistant_config(self.settings)
-        except ValueError:
-            return {
-                "ready": False,
-                "reason": "service_not_configured",
-                "models": [],
-                "profile": "0" * 64,
-                "quality_status": "unavailable",
-                "quality_accepted": False,
-                "warnings": [],
-            }
-        # Remote answers assessments are independent from local answers and summaries.
-        profiles = acceptance.get("assistant_profiles", {})
-        record = profiles.get(config.profile, {}) if isinstance(profiles, dict) else {}
-        accepted = (
-            isinstance(record, dict)
-            and record.get("profile") == config.profile
-            and record.get("passed") is True
-            and record.get("reviewed") is True
+    def uses_remote(self, operation):
+        if operation == "summaries":
+            return not (self.comparison and self.settings.summary_provider == "qwen")
+        if operation == "answers":
+            return self.settings.assistant_provider in ("gemini", "groq")
+        return operation in ("analyze", "reports", "survey-suggestions") and (
+            self.settings.generation_provider == "gemini"
         )
-        return {
-            "ready": True,
-            "reason": None,
-            "models": [config.alias],
-            "profile": config.profile,
-            "quality_status": "accepted" if accepted else "baseline",
-            "quality_accepted": bool(accepted),
-            "warnings": [] if accepted else ["experimental_baseline", "quality_not_accepted"],
-        }
 
-    def summary_capability(self, acceptance):
+    def remote_capability(self, operation, acceptance):
         try:
-            config = summary_config(self.settings)
+            if operation == "answers" and self.settings.assistant_provider == "groq":
+                config = assistant_config(self.settings)
+            else:
+                config = generation_config(self.settings, operation)
         except ValueError:
             return {
                 "ready": False,
@@ -192,8 +171,11 @@ class AiService:
                 "quality_accepted": False,
                 "warnings": [],
             }
-        record = acceptance.get("summaries", {})
-        profiles = acceptance.get("summary_profiles", {})
+        group = {"summaries": "summary_profiles", "answers": "assistant_profiles"}.get(
+            operation, "generation_profiles"
+        )
+        record = acceptance.get("summaries", {}) if operation == "summaries" else {}
+        profiles = acceptance.get(group, {})
         if isinstance(profiles, dict) and config.profile in profiles:
             record = profiles[config.profile]
         accepted = (
@@ -202,7 +184,11 @@ class AiService:
             and record.get("passed") is True
             and record.get("reviewed") is True
         )
-        ready = accepted or self.comparison
+        if operation == "summaries":
+            allow_baseline = self.comparison
+        else:
+            allow_baseline = operation == "answers" or self.settings.baseline
+        ready = accepted or allow_baseline
         return {
             "ready": ready,
             "reason": None if ready else "unassessed",
@@ -220,24 +206,23 @@ class AiService:
         capability = capabilities["capabilities"][operation]
         if not capability["ready"]:
             raise ExecutionError("capability_unavailable")
-        remote_summary = operation == "summaries" and not (
-            self.comparison and self.settings.summary_provider == "qwen"
-        )
-        remote_assistant = operation == "answers" and self.settings.assistant_provider == "groq"
-        if remote_assistant:
-            if not self.assistant_lock.acquire(blocking=False):
+        remote = self.uses_remote(operation)
+        if remote:
+            if operation == "summaries":
+                lock = self.summary_lock
+                adapter = SummaryProvider(self.settings)
+            elif operation == "answers" and self.settings.assistant_provider == "groq":
+                lock = self.assistant_lock
+                adapter = AssistantProvider(self.settings)
+            else:
+                lock = self.generation_lock
+                adapter = GenerationProvider(self.settings, operation)
+            if not lock.acquire(blocking=False):
                 raise ExecutionError("model_busy")
             try:
-                result, _ = await AssistantProvider(self.settings).generate(request)
+                result, _ = await adapter.generate(request)
             finally:
-                self.assistant_lock.release()
-        elif remote_summary:
-            if not self.summary_lock.acquire(blocking=False):
-                raise ExecutionError("model_busy")
-            try:
-                result, _ = await SummaryProvider(self.settings).generate(request)
-            finally:
-                self.summary_lock.release()
+                lock.release()
         else:
             result = await self.execute_local(operation, request)
         result = validate_result(operation, result, request)
@@ -248,7 +233,7 @@ class AiService:
                 "models": capability["models"],
                 "profile": capability["profile"],
                 "prompt_version": PROMPT_VERSION
-                if remote_summary or remote_assistant
+                if remote
                 else (BASELINE_PROMPT_VERSION if self.settings.baseline else PROMPT_VERSION),
                 "method_version": "aspects-v1",
                 "scores": "uncalibrated",

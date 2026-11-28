@@ -4,7 +4,11 @@ Authenticated FastAPI operations provide model-independent contracts for aspect/
 
 **Local baseline mode enables analysis, reports, survey suggestions and evidence answers.** Results/capabilities expose `quality_status:"baseline"`, `quality_accepted:false` and warnings. The mode changes eligibility, not assessed model quality. Summaries now select Gemini/Groq/Ollama independently, with reviewed acceptance required even in baseline mode. Qwen summaries are comparison-only. See [summary setup/comparison](../../docs/development/summary-providers.md) and [measured local validation](../../docs/development/local-ai-validation.md).
 
-## Setup
+## Gemini setup
+
+Set `AI_GENERATION_PROVIDER=gemini`, `AI_GEMINI_API_KEY` and `AI_GEMINI_MODEL` in the private AI environment and configure the shared Node service token. Run `uv sync --project apps/ai-service --locked` and `pnpm dev:ai`. The five API operations can run without local model weights. The feedback worker sends feedback text to Gemini when processing pending analysis. See [operation readiness and configuration](../../docs/api/ai.md#gemini-configuration).
+
+## Local model setup
 
 From repository root (Python >=3.11, uv 0.12.15):
 

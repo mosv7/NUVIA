@@ -17,8 +17,8 @@
 Summary generation has operation-specific routing inside Python:
 `AI_SUMMARY_PROVIDER=disabled|gemini|groq|ollama`. The default is disabled and a
 reviewed provider/model profile is required regardless of baseline mode. Qwen
-summaries are comparison-only; `/analyze` remains local DeBERTa. Local baseline
-reports, surveys and answers are unchanged. See
+summaries are comparison-only. Gemini handles `/analyze` when the service uses
+`AI_GENERATION_PROVIDER=gemini`. The local configuration uses DeBERTa. See
 [summary providers](../development/summary-providers.md).
 
 Process environment overrides root `.env` during development; production reads process environment. Require a private MongoDB URI, explicit database selection and a strong `JWT_SECRET`. Legacy private credential files from the removed API are not loaded automatically. Startup/operations must not silently switch databases.
@@ -33,8 +33,8 @@ Node `/api/ai/assistant` derives the business from the active owner, validates
 branch/date scope, computes whole-scope metrics and retrieves bounded text
 evidence. It redacts known respondent names/contact patterns before using the
 existing private `answers` operation, then maps only validated current owned
-citations to feedback details. Python's separately configured Groq adapter has no
-MongoDB access and does not alter summaries, local DeBERTa or local quality gates.
+citations to feedback details. Python's selected Gemini or Groq answers adapter has no
+MongoDB access and uses the existing source and quality checks.
 The existing page/panel share cancellable in-memory conversations; preview
 responses remain separate. No write-capable agent or vector database is added.
 See [assistant setup](../development/groq-assistant.md).
@@ -48,3 +48,5 @@ Owner settings and encrypted authenticator material remain in BusinessOwner; Ses
 The public GET issues a canonical form snapshot hash bound to the resolved branch identity. POST requires that formVersion, revalidates authoritative state and saves the revision/full form snapshot alongside normalized answers in CustomerResponse. Counter allocates business-scoped feedback numbers. Server IDs/business/branch attribution come from the selected survey, never client business IDs. Anonymous forms discard respondent identity.
 
 An explicit MongoDB transaction writes the existing Business version counter before authoritative reads; relevant survey/question mutations and branch lifecycle writes take the same lock. Conflicting operations retry and reevaluate state, so response acceptance cannot race into a deleted survey or archived branch. Publication changes require clients to refresh stale forms. Stored snapshots preserve what was accepted, while existing survey/branch statistics count persisted responses. Python has no MongoDB access. Protected feedback APIs expose stored responses; a serial Node worker claims pending written responses, calls the existing authenticated and schema/source-validated AI transport, and stores aspect-derived results with unchanged quality provenance. Renewable leases and claim IDs fence recovered work so an expired worker cannot overwrite a newer attempt. The connected feedback screens show owned responses and their analysis state. Aggregate sentiment and aspects require accepted provenance.
+
+Gemini can also serve reports, survey drafts and separately reviewed summaries through the internal service. See [Gemini configuration](../api/ai.md#gemini-configuration).

@@ -4,6 +4,11 @@ Arabic/English customer-feedback product under development. React/Vite lives in 
 
 The backend provides owner registration/login, browser cookie sessions, password recovery, business/onboarding, branches, survey management/questions and templates. Settings APIs persist profile/avatar/language/notification preferences, manage devices, change passwords/emails and enroll TOTP with one-use recovery codes. The browser connects account settings, device management, second-factor sign-in, and explicit email-change confirmation. Public survey APIs expose published forms and accept validated, versioned customer responses with branch attribution, immutable form snapshots and duplicate-submission protection. Survey/branch lifecycle changes coordinate transactionally with submission. Owners can build surveys, share active links and PNG QR codes by branch, browse and export stored feedback, and open business-scoped analytics and saved reports. The public survey supports enabled Arabic and English form settings. The backend runs a serial worker for pending written responses; analysis uses the existing validated internal AI transport and retains baseline/quality-unaccepted provenance. Without configured/available AI, responses remain saved and analysis reports a safe failure that the owner can retry. Team administration, Google OAuth and billing remain future work. Connected account pages show saved data and honest empty/unavailable states; illustrative data belongs under `/preview/`.
 
+The private AI service can use Gemini for feedback aspect and sentiment analysis,
+assistant answers, reports, survey suggestions and summaries. Set
+`AI_GENERATION_PROVIDER=gemini` with the model ID and API key. See
+[Gemini configuration and per-operation readiness](docs/api/ai.md#gemini-configuration).
+
 ## Local development
 
 The connected owner assistant now retrieves stored feedback through protected
