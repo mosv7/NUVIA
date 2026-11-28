@@ -24,6 +24,7 @@ class Settings:
     baseline: bool = False
     generation_provider: str = "qwen"
     summary_provider: str = "disabled"
+    analysis_output_tokens: int = 8192
     summary_output_tokens: int = 2048
     assistant_provider: str = "disabled"
     assistant_model: str = "openai/gpt-oss-120b"
@@ -63,6 +64,7 @@ class Settings:
         generation_provider = values.get("AI_GENERATION_PROVIDER") or "qwen"
         remote_default = "gemini" if generation_provider == "gemini" else "disabled"
         summary_provider = values.get("AI_SUMMARY_PROVIDER") or remote_default
+        analysis_output_tokens = int(values.get("AI_ANALYSIS_OUTPUT_TOKENS") or 8192)
         summary_output_tokens = int(values.get("AI_SUMMARY_OUTPUT_TOKENS") or 2048)
         assistant_provider = values.get("AI_ASSISTANT_PROVIDER") or remote_default
         assistant_output_tokens = int(values.get("AI_ASSISTANT_OUTPUT_TOKENS") or 2048)
@@ -75,6 +77,7 @@ class Settings:
             or baseline not in ("true", "false")
             or generation_provider not in ("qwen", "gemini")
             or summary_provider not in ("disabled", "gemini", "groq", "ollama")
+            or not 64 <= analysis_output_tokens <= 8192
             or not 64 <= summary_output_tokens <= 8192
             or assistant_provider not in ("disabled", "groq", "gemini")
             or not 64 <= assistant_output_tokens <= 8192
@@ -95,6 +98,7 @@ class Settings:
             generation_provider=generation_provider,
             summary_provider=summary_provider,
             summary_output_tokens=summary_output_tokens,
+            analysis_output_tokens=analysis_output_tokens,
             assistant_provider=assistant_provider,
             assistant_model=values.get("AI_ASSISTANT_MODEL") or "openai/gpt-oss-120b",
             assistant_output_tokens=assistant_output_tokens,

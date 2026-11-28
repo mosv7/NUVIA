@@ -20,7 +20,7 @@ Existing product routes show account-backed data; sample analytics, feedback and
 Summary Gemini/Groq/Ollama adapters also belong in `apps/ai-service`.
 Private server configuration chooses the provider; Node remains the sole public
 authorization boundary. The offline comparison CLI can use local Qwen summaries;
-product summary routes cannot. ABSA stays on the local DeBERTa pipeline. Provider
+product summary routes cannot. Python owns the Gemini aspect adapter, exact source spans and sentiment derivation. Legacy local configuration selects DeBERTa. Provider
 keys never enter local worker settings, responses or assessment reports.
 
 The independently configured Groq answers adapter also belongs in Python. Node

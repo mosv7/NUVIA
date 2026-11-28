@@ -1,7 +1,7 @@
 # Summary providers and comparison
 
-Only summaries route to Gemini, Groq or Ollama. ABSA continues to use local
-DeBERTa aspect extraction and polarity; no API is called for `/analyze`. The
+Summary routing can select Gemini, Groq or Ollama. The service-wide Gemini selector
+also routes `/analyze` to Gemini. Legacy local analysis uses DeBERTa. The
 historical 66.4 relaxed F1 was measured on frozen ABSA files, not summaries or
 automatic acceptance of a changed runtime. Existing local baseline reports,
 survey suggestions and evidence answers remain unchanged. Qwen summaries are

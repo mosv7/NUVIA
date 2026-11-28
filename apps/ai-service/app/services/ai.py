@@ -74,7 +74,7 @@ class AiService:
     def _initialize(self):
         if self.initialized:
             return
-        names = ["aspect", "polarity"]
+        names = [] if self.uses_remote("analyze") else ["aspect", "polarity"]
         if any(not self.uses_remote(op) for op in OPERATIONS if op != "analyze"):
             names.append("generation")
         for name in names:
@@ -151,7 +151,7 @@ class AiService:
             return not (self.comparison and self.settings.summary_provider == "qwen")
         if operation == "answers":
             return self.settings.assistant_provider in ("gemini", "groq")
-        return operation in ("reports", "survey-suggestions") and (
+        return operation in ("analyze", "reports", "survey-suggestions") and (
             self.settings.generation_provider == "gemini"
         )
 

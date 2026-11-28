@@ -9,21 +9,29 @@ In the private AI service environment set `AI_GENERATION_PROVIDER=gemini`,
 restart the AI service. The same selectors work in Compose. Keep the existing
 Node service URL and shared service token. The key belongs to Python.
 
-| Operation          | Data sent to Gemini                                            | When available                                             |
-| ------------------ | -------------------------------------------------------------- | ---------------------------------------------------------- |
-| Answers            | Question and selected feedback excerpts with their request IDs | Experimental until its assistant profile has been reviewed |
-| Reports            | Supplied feedback excerpts, locale and optional objective      | Reviewed profile or explicit `AI_BASELINE_MODE=true`       |
-| Survey suggestions | Industry, objective, question count and locale                 | Reviewed profile or explicit `AI_BASELINE_MODE=true`       |
-| Summaries          | Supplied feedback excerpts and locale                          | Matching reviewed summary profile                          |
+| Operation          | Data sent to Gemini                                                                 | When available                                             |
+| ------------------ | ----------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Feedback analysis  | Feedback text and its request ID, including batches from the stored-feedback worker | Reviewed profile or explicit `AI_BASELINE_MODE=true`       |
+| Answers            | Question and selected feedback excerpts with their request IDs                      | Experimental until its assistant profile has been reviewed |
+| Reports            | Supplied feedback excerpts, locale and optional objective                           | Reviewed profile or explicit `AI_BASELINE_MODE=true`       |
+| Survey suggestions | Industry, objective, question count and locale                                      | Reviewed profile or explicit `AI_BASELINE_MODE=true`       |
+| Summaries          | Supplied feedback excerpts and locale                                               | Matching reviewed summary profile                          |
 
-The single selector defaults all four operations to Gemini. Explicit
+The single selector defaults all five operations to Gemini. Explicit
 `AI_ASSISTANT_PROVIDER` and `AI_SUMMARY_PROVIDER` take precedence, including
 `disabled`. Clear old overrides to inherit the selector. Unset or `qwen`
-preserves legacy routing. Feedback aspect and sentiment analysis uses local DeBERTa.
+preserves legacy routing with local DeBERTa analysis. In Gemini mode the feedback
+worker sends the text it is analyzing to Google. Gemini returns verbatim aspect terms,
+polarity labels and two self-reported confidence estimates. Python checks the quoted
+terms against each original review, resolves repeated occurrences and Unicode offsets,
+and applies `AI_SENTIMENT_THRESHOLD` to both estimates. The service derives mixed
+sentiment from accepted positive and negative mentions within that review. With no
+accepted mentions it returns `insufficient_evidence`. The confidence values are
+uncalibrated. `AI_ANALYSIS_OUTPUT_TOKENS` bounds the analysis response (default 8192).
 Provider requests use a fixed Google HTTPS endpoint. Quota, timeouts and invalid
 output return errors without resending feedback to another provider. Reports
 and survey suggestions use `AI_MAX_OUTPUT_TOKENS`; answers and summaries use
-their respective output limits. Approved reports and survey profiles use
+their respective output limits. Approved analysis, report and survey profiles use
 `acceptance.json.generation_profiles[profile]` with matching `profile`,
 `passed: true` and `reviewed: true` from independent assessment.
 
@@ -60,7 +68,7 @@ Entries also contain `quality_status:"accepted"|"baseline"|"unavailable"`,
 dependency-valid operations without assessment acceptance: ready=true, reason=null,
 quality_status=baseline, quality_accepted=false, with `experimental_baseline` and
 `quality_not_accepted` warnings. Missing/unverified/tampered packages stay blocked.
-Baseline is server configuration. It also permits experimental Gemini reports and survey suggestions when that provider is selected.
+Baseline is server configuration. It also permits experimental Gemini feedback analysis, reports and survey suggestions when that provider is selected.
 It cannot enable production summaries. `AI_SUMMARY_PROVIDER` selects only the
 summary operation; missing credentials/model yields `service_not_configured`,
 and a missing/mismatched reviewed profile yields `unassessed`. Accepted provider

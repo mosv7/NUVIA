@@ -17,8 +17,8 @@
 Summary generation has operation-specific routing inside Python:
 `AI_SUMMARY_PROVIDER=disabled|gemini|groq|ollama`. The default is disabled and a
 reviewed provider/model profile is required regardless of baseline mode. Qwen
-summaries are comparison-only; `/analyze` remains local DeBERTa. Local baseline
-reports, surveys and answers are unchanged. See
+summaries are comparison-only. Gemini handles `/analyze` when the service uses
+`AI_GENERATION_PROVIDER=gemini`. The local configuration uses DeBERTa. See
 [summary providers](../development/summary-providers.md).
 
 Process environment overrides root `.env` during development; production reads process environment. Require a private MongoDB URI, explicit database selection and a strong `JWT_SECRET`. Legacy private credential files from the removed API are not loaded automatically. Startup/operations must not silently switch databases.
@@ -34,7 +34,7 @@ branch/date scope, computes whole-scope metrics and retrieves bounded text
 evidence. It redacts known respondent names/contact patterns before using the
 existing private `answers` operation, then maps only validated current owned
 citations to feedback details. Python's selected Gemini or Groq answers adapter has no
-MongoDB access and does not alter summaries, local DeBERTa or local quality gates.
+MongoDB access and uses the existing source and quality checks.
 The existing page/panel share cancellable in-memory conversations; preview
 responses remain separate. No write-capable agent or vector database is added.
 See [assistant setup](../development/groq-assistant.md).

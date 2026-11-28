@@ -85,13 +85,13 @@ def test_capabilities_keep_quality_operation_specific(tmp_path):
     assert caps["reports"]["quality_status"] == "accepted"
     assert caps["survey-suggestions"]["reason"] == caps["summaries"]["reason"] == "unassessed"
     assert caps["answers"]["quality_status"] == "baseline"
-    assert caps["analyze"]["reason"] == "package_unavailable"
+    assert caps["analyze"]["reason"] == "unassessed"
     changed = AiService(replace(settings, gemini_model="another")).capabilities()["capabilities"]
     assert changed["reports"]["reason"] == "unassessed"
     missing = AiService(replace(settings, gemini_api_key="")).capabilities()["capabilities"]
     assert all(
         missing[op]["reason"] == "service_not_configured"
-        for op in ("answers", "reports", "survey-suggestions", "summaries")
+        for op in ("analyze", "answers", "reports", "survey-suggestions", "summaries")
     )
     assert "private-test-key" not in repr(settings.local_runtime())
 

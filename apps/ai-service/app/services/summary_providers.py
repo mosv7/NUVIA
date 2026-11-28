@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from app.pipelines.gemini_aspects import analysis_prompt, bind_analysis
 from app.schemas.ai import RESULTS, Summary
 from app.services.assistant_provider import assistant_prompt
 from app.services.interfaces import PROMPT_VERSION, prompt, validate_result
@@ -114,6 +115,10 @@ def generation_config(settings, operation):
         provider = settings.assistant_provider
         system = assistant_prompt()
         output_tokens = settings.assistant_output_tokens
+    elif operation == "analyze":
+        provider = settings.generation_provider
+        system = analysis_prompt()
+        output_tokens = settings.analysis_output_tokens
     elif operation in ("survey-suggestions", "reports"):
         provider = settings.generation_provider
         system = prompt(operation)
@@ -165,6 +170,7 @@ def generation_config(settings, operation):
                 "prompt_version": PROMPT_VERSION,
                 "schema": RESULTS[operation].model_json_schema(),
                 "adapter": "summary-http-v4" if operation == "summaries" else "gemini-http-v1",
+                **({"threshold": settings.threshold} if operation == "analyze" else {}),
                 "output_tokens": output_tokens,
                 "timeout": settings.timeout,
                 "max_tokens": settings.max_tokens,
@@ -288,7 +294,10 @@ class GenerationProvider:
                             chunks.append(chunk)
             data = json.loads(b"".join(chunks))
             text, usage = self.decode(data)
-            result = validate_result(self.operation, json.loads(text), request)
+            raw = json.loads(text)
+            if self.operation == "analyze":
+                raw = bind_analysis(raw, request, self.settings.threshold)
+            result = validate_result(self.operation, raw, request)
             return result, usage
         except (TimeoutError, httpx.TimeoutException):
             raise ProviderError("model_timeout", retryable=True) from None
