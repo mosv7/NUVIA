@@ -2,6 +2,31 @@
 
 Public prefix **`/api/ai`** belongs only to `backend/`. Python's `/api/v1/*` is private service transport. Analysis, reports, surveys and evidence answers support explicit local baseline mode; supplied local models remain quality-unaccepted. Summaries separately select Gemini/Groq/Ollama after reviewed comparison, default disabled. Qwen summaries are comparison-only. The connected assistant uses the owned retrieval API described below; these transient inference operations alone do not provide aggregate analytics or vector search.
 
+## Gemini configuration
+
+In the private AI service environment set `AI_GENERATION_PROVIDER=gemini`,
+`AI_GEMINI_API_KEY` and `AI_GEMINI_MODEL` (a Gemini API model ID). Start or
+restart the AI service. The same selectors work in Compose. Keep the existing
+Node service URL and shared service token. The key belongs to Python.
+
+| Operation          | Data sent to Gemini                                            | When available                                             |
+| ------------------ | -------------------------------------------------------------- | ---------------------------------------------------------- |
+| Answers            | Question and selected feedback excerpts with their request IDs | Experimental until its assistant profile has been reviewed |
+| Reports            | Supplied feedback excerpts, locale and optional objective      | Reviewed profile or explicit `AI_BASELINE_MODE=true`       |
+| Survey suggestions | Industry, objective, question count and locale                 | Reviewed profile or explicit `AI_BASELINE_MODE=true`       |
+| Summaries          | Supplied feedback excerpts and locale                          | Matching reviewed summary profile                          |
+
+The single selector defaults all four operations to Gemini. Explicit
+`AI_ASSISTANT_PROVIDER` and `AI_SUMMARY_PROVIDER` take precedence, including
+`disabled`. Clear old overrides to inherit the selector. Unset or `qwen`
+preserves legacy routing. Feedback aspect and sentiment analysis uses local DeBERTa.
+Provider requests use a fixed Google HTTPS endpoint. Quota, timeouts and invalid
+output return errors without resending feedback to another provider. Reports
+and survey suggestions use `AI_MAX_OUTPUT_TOKENS`; answers and summaries use
+their respective output limits. Approved reports and survey profiles use
+`acceptance.json.generation_profiles[profile]` with matching `profile`,
+`passed: true` and `reviewed: true` from independent assessment.
+
 ## Authentication and inputs
 
 `AI_ASSISTANT_PROVIDER=groq` independently routes `answers` to Groq. Default
@@ -24,7 +49,7 @@ Reuse owner cookies or explicit Bearer sessions, including persisted-device/toke
 
 Locale: `ar` or `en`. Count: integer 5-10, defaults to 5. Lists: 1-10 texts. Text: 1-2,000 Unicode code points. Industry/objective/question: 1-1,000 characters. IDs: unique `[A-Za-z0-9_-]`, 1-64 characters. Unknown fields, duplicate IDs and blank strings are rejected. JSON limit: **64 KiB of UTF-8 including metadata/escaping**. Character-valid inputs can still exceed the byte limit. Excess model tokens are rejected without truncating evidence.
 
-Limits: 30 POSTs per 15 minutes per authenticated owner across operations; 120 capability reads per owner. Python runs one local model operation and at most one external summary at a time, with busy rejection rather than a queue. Default deadlines: Python 180s, Node 190s, Vite/nginx 200s; adjust together.
+Limits: 30 POSTs per 15 minutes per authenticated owner across operations; 120 capability reads per owner. Python allows one local operation, one external summary, and one Gemini non-summary generation at a time. Groq assistant calls have a separate single-operation limit. Default deadlines: Python 180s, Node 190s, Vite/nginx 200s; adjust together.
 
 ## Results
 
@@ -35,7 +60,7 @@ Entries also contain `quality_status:"accepted"|"baseline"|"unavailable"`,
 dependency-valid operations without assessment acceptance: ready=true, reason=null,
 quality_status=baseline, quality_accepted=false, with `experimental_baseline` and
 `quality_not_accepted` warnings. Missing/unverified/tampered packages stay blocked.
-Baseline is server configuration for local operations, never a request field.
+Baseline is server configuration. It also permits experimental Gemini reports and survey suggestions when that provider is selected.
 It cannot enable production summaries. `AI_SUMMARY_PROVIDER` selects only the
 summary operation; missing credentials/model yields `service_not_configured`,
 and a missing/mismatched reviewed profile yields `unassessed`. Accepted provider

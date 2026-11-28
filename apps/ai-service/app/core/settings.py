@@ -22,6 +22,7 @@ class Settings:
     output_tokens: int = 768
     threshold: float = 0.7
     baseline: bool = False
+    generation_provider: str = "qwen"
     summary_provider: str = "disabled"
     summary_output_tokens: int = 2048
     assistant_provider: str = "disabled"
@@ -59,9 +60,11 @@ class Settings:
         threshold = float(values.get("AI_SENTIMENT_THRESHOLD", 0.7))
         device = values.get("AI_DEVICE", "cpu")
         baseline = str(values.get("AI_BASELINE_MODE") or "false").strip().lower()
-        summary_provider = values.get("AI_SUMMARY_PROVIDER") or "disabled"
+        generation_provider = values.get("AI_GENERATION_PROVIDER") or "qwen"
+        remote_default = "gemini" if generation_provider == "gemini" else "disabled"
+        summary_provider = values.get("AI_SUMMARY_PROVIDER") or remote_default
         summary_output_tokens = int(values.get("AI_SUMMARY_OUTPUT_TOKENS") or 2048)
-        assistant_provider = values.get("AI_ASSISTANT_PROVIDER") or "disabled"
+        assistant_provider = values.get("AI_ASSISTANT_PROVIDER") or remote_default
         assistant_output_tokens = int(values.get("AI_ASSISTANT_OUTPUT_TOKENS") or 2048)
         if (
             not 1 <= timeout <= 600
@@ -70,9 +73,10 @@ class Settings:
             or not 0.5 <= threshold <= 1
             or device not in ("cpu", "cuda")
             or baseline not in ("true", "false")
+            or generation_provider not in ("qwen", "gemini")
             or summary_provider not in ("disabled", "gemini", "groq", "ollama")
             or not 64 <= summary_output_tokens <= 8192
-            or assistant_provider not in ("disabled", "groq")
+            or assistant_provider not in ("disabled", "groq", "gemini")
             or not 64 <= assistant_output_tokens <= 8192
         ):
             raise ValueError("Invalid AI limits")
@@ -88,6 +92,7 @@ class Settings:
             output_tokens=output_tokens,
             threshold=threshold,
             baseline=baseline == "true",
+            generation_provider=generation_provider,
             summary_provider=summary_provider,
             summary_output_tokens=summary_output_tokens,
             assistant_provider=assistant_provider,
