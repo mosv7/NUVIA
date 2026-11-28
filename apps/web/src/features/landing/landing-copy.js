@@ -35,7 +35,7 @@ export const landingCopy = {
       ],
       [
         'Arabic and English, understood',
-        'Analyze English, Modern Standard Arabic, Egyptian and Gulf dialects—even when customers mix languages.',
+        'Read Arabic, English and mixed-language responses in the customer’s own words alongside available analysis.',
         'imgIcon5',
       ],
       [
@@ -62,11 +62,11 @@ export const landingCopy = {
     languageLabel: 'Language intelligence',
     languageTitle: 'Built to understand how your customers really speak.',
     languageBody:
-      'Not just translation. NUVIA understands dialects, mixed-language comments, and opposite opinions in the same sentence.',
+      'A customer can praise the food and still mention a long wait. See the original wording as you review each part of their experience.',
     checks: [
-      'Modern Standard Arabic',
-      'Egyptian and Gulf dialects',
-      'Arabic-English code switching',
+      'Arabic and English surveys',
+      'Original customer comments',
+      'Aspect analysis when available',
     ],
     food: 'Food · Positive',
     speed: 'Speed · Negative',
@@ -126,7 +126,7 @@ export const landingCopy = {
       ],
       [
         'نفهم عملاءك بلغتهم',
-        'تحليل للإنجليزية والعربية الفصحى واللهجات المصرية والخليجية، حتى عندما يجمع التعليق بين لغتين.',
+        'اقرأ الردود بالعربية والإنجليزية، حتى عندما يجمع العميل بين اللغتين، وراجع التحليل عند توفّره.',
         'imgIcon7',
       ],
       [
@@ -156,8 +156,12 @@ export const landingCopy = {
     languageLabel: 'فهم اللغة والسياق',
     languageTitle: 'نفهم عملاءك كما يتحدثون.',
     languageBody:
-      'لا تكتفي NUVIA بالترجمة؛ بل تفهم اللهجات ومزج اللغات، حتى عندما يجمع التعليق الواحد بين المدح والانتقاد.',
-    checks: ['العربية الفصحى', 'اللهجات المصرية والخليجية', 'مزج العربية والإنجليزية'],
+      'قد يمدح العميل الطعام ويشتكي من طول الانتظار في نفس التعليق. ارجع إلى كلامه الأصلي عند مراجعة كل جانب من تجربته.',
+    checks: [
+      'استبيانات بالعربية والإنجليزية',
+      'تعليقات العملاء الأصلية',
+      'تحليل جوانب التجربة عند توفّره',
+    ],
     food: 'الطعام · إيجابي',
     speed: 'السرعة · سلبي',
     demoLabel: 'اكتشف ما وراء آراء عملائك',

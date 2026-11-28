@@ -185,3 +185,7 @@ format, build, frozen pnpm install and proxy lifecycle passed. Independent revie
 confirmed that baseline does not bypass validation and found no material issue.
 Public settings/body/token contracts retain their existing protection. No UI,
 collection, persistence, clustering or RAG feature was added by this opt-in.
+
+## November runtime update
+
+The dependency update to Transformers 5.10.4 was exercised on CPU with PyTorch 2.14.1 and the prepared local models. The Qwen generation adapter returned text for a synthetic prompt. Both DeBERTa models loaded, and all eight pre-existing bilingual analysis fixtures passed schema and source validation. Six matched their semantic expectations. The mixed English and Arabic examples both produced negative overall sentiment, as in the earlier run. The runtime update changes the assessment fingerprint. Strict-mode acceptance remains gated.
