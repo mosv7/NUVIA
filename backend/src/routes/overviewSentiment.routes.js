@@ -10,7 +10,7 @@ router.use(sentimentAuth);
 
 // Sentiment analytics
 router.get('/summary', sentimentController.getSummary);
-router.get('/trends', sentimentController.getTrends);
+router.get('/trends', sentimentAuth.validateDailyRange, sentimentController.getTrends);
 
 // Customer responses
 router.get('/responses', sentimentController.getResponses);

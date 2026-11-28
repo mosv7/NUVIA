@@ -3,10 +3,14 @@ const { body } = require('express-validator');
 // Shared rule: at least 8 characters, with a letter and a number
 const passwordRule = (field) =>
   body(field)
+    .isString()
+    .bail()
     .notEmpty()
     .withMessage('Password is required')
     .isLength({ min: 8, max: 64 })
     .withMessage('Password must be between 8 and 64 characters')
+    .isByteLength({ max: 72 })
+    .withMessage('Password must be at most 72 UTF-8 bytes')
     .matches(/[A-Za-z]/)
     .withMessage('Password must include at least one letter')
     .matches(/\d/)
@@ -88,10 +92,24 @@ const resetPasswordValidation = [
   confirmationRule(),
 ];
 
+const resendVerificationValidation = [
+  body('email').isString().bail().trim().isLength({ max: 255 }).isEmail().normalizeEmail(),
+];
+
+const verifyEmailValidation = [
+  body('token')
+    .isString()
+    .bail()
+    .isLength({ min: 64, max: 64 })
+    .matches(/^[a-f0-9]{64}$/),
+];
+
 module.exports = {
   registerValidation,
   loginValidation,
   forgotPasswordValidation,
   verifyResetTokenValidation,
   resetPasswordValidation,
+  resendVerificationValidation,
+  verifyEmailValidation,
 };

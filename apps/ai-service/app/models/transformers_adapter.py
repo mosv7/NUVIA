@@ -2,7 +2,7 @@
 
 import json
 
-from app.models.artifacts import POLARITY_FORMATS, read_manifest, tokenizer_compat_options
+from app.models.artifacts import POLARITY_FORMATS, read_manifest
 from app.pipelines.aspects import analysis_result, extract_spans
 
 
@@ -40,7 +40,6 @@ class TransformersRuntime:
                 local_files_only=True,
                 trust_remote_code=False,
                 use_fast=True,
-                **tokenizer_compat_options(manifest["directory"]),
             )
             from pathlib import Path
 
@@ -56,7 +55,7 @@ class TransformersRuntime:
                     local_files_only=True,
                     trust_remote_code=False,
                     use_safetensors=True,
-                    torch_dtype=self.torch.float16 if device == "cuda" else self.torch.float32,
+                    dtype=self.torch.float16 if device == "cuda" else self.torch.float32,
                 )
                 .to(device)
                 .eval()

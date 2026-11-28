@@ -31,10 +31,6 @@ exports.getBranchComparison = async (req, res) => {
       matchStage.$or = [{ language: lang }, { declaredLanguage: lang }];
     }
 
-    // 1. Total number of responses
-    const totalResponses = await CustomerResponse.countDocuments(matchStage);
-
-    // 2. Detailed analysis of aspects at the level of each branch
     const aspectAnalysisPipeline = [
       { $match: { ...matchStage, ...accepted } },
       { $unwind: '$analysis.aspects' },
@@ -59,18 +55,8 @@ exports.getBranchComparison = async (req, res) => {
         },
       },
       {
-        $lookup: {
-          from: 'branches',
-          localField: '_id.branchId',
-          foreignField: '_id',
-          as: 'branchInfo',
-        },
-      },
-      { $unwind: '$branchInfo' },
-      {
         $project: {
           branchId: '$_id.branchId',
-          branchName: '$branchInfo.name',
           aspectName: '$_id.aspectName',
           score: { $round: ['$avgScore', 1] },
           totalMentions: 1,
@@ -92,104 +78,75 @@ exports.getBranchComparison = async (req, res) => {
           },
         },
       },
-      { $sort: { branchName: 1, aspectName: 1 } },
+      { $sort: { aspectName: 1 } },
     ];
 
-    const aspectScoresByBranch = await CustomerResponse.aggregate(aspectAnalysisPipeline);
-
-    // 3. Overview of branches
-    const branchesList = await Branch.find({
-      businessId: new mongoose.Types.ObjectId(businessId),
-      ...(matchStage.branchId && { _id: matchStage.branchId }),
-    });
-
-    const branchesOverviewPromises = branchesList.map(async (branch) => {
-      const branchMatch = { ...matchStage, branchId: branch._id };
-      const branchTotalReviews = await CustomerResponse.countDocuments(branchMatch);
-
-      const branchAspects = await CustomerResponse.aggregate([
-        { $match: { ...branchMatch, ...accepted } },
-        { $unwind: '$analysis.aspects' },
-        {
-          $group: {
-            _id: null,
-            totalAspects: { $sum: 1 },
-            positiveAspects: {
-              $sum: {
-                $cond: [{ $eq: ['$analysis.aspects.polarity', 'positive'] }, 1, 0],
-              },
-            },
-          },
-        },
-      ]);
-
-      let positivePercentage = null;
-      if (branchAspects.length > 0 && branchAspects[0].totalAspects > 0) {
-        positivePercentage = Number(
-          ((branchAspects[0].positiveAspects / branchAspects[0].totalAspects) * 100).toFixed(1),
-        );
-      }
-
-      const status = positivePercentage === null ? 'Insufficient data' : 'Available';
-
-      return {
+    const [aspectRows, responseCounts, branches] = await Promise.all([
+      CustomerResponse.aggregate(aspectAnalysisPipeline),
+      CustomerResponse.aggregate([
+        { $match: matchStage },
+        { $group: { _id: '$branchId', count: { $sum: 1 } } },
+      ]),
+      Branch.find({
+        businessId: matchStage.businessId,
+        ...(matchStage.branchId && { _id: matchStage.branchId }),
+      })
+        .select('name')
+        .lean(),
+    ]);
+    const counts = new Map(responseCounts.map(({ _id, count }) => [String(_id), count]));
+    const totalResponses = responseCounts.reduce((sum, row) => sum + row.count, 0);
+    const stats = new Map(
+      branches.map((branch) => [
+        String(branch._id),
+        { branch, positives: 0, mentions: 0, best: null },
+      ]),
+    );
+    const aspectScoresByBranch = [];
+    let totalPositives = 0,
+      totalMentions = 0;
+    for (const row of aspectRows) {
+      const stat = stats.get(String(row.branchId));
+      if (!stat) continue;
+      aspectScoresByBranch.push({ ...row, branchName: stat.branch.name });
+      stat.positives += row.positiveCount;
+      stat.mentions += row.totalMentions;
+      totalPositives += row.positiveCount;
+      totalMentions += row.totalMentions;
+      if (Number.isFinite(row.score) && (!stat.best || row.score > stat.best.score))
+        stat.best = row;
+    }
+    aspectScoresByBranch.sort((a, b) => a.branchName.localeCompare(b.branchName));
+    const percentage = (positive, total) =>
+      total ? Number(((100 * positive) / total).toFixed(1)) : null;
+    const overallPositiveSentiment = percentage(totalPositives, totalMentions);
+    const branchesOverview = [];
+    const notableDifferences = [];
+    for (const [id, { branch, positives, mentions, best }] of stats) {
+      branchesOverview.push({
         branchId: branch._id,
         branchName: branch.name,
-        positivePercentage,
-        totalReviews: branchTotalReviews,
-        status,
-      };
-    });
-
-    const branchesOverview = await Promise.all(branchesOverviewPromises);
-    const activeBranches = branchesOverview.filter((b) => b.totalReviews > 0);
-
-    const totalPositivesSum = aspectScoresByBranch.reduce(
-      (acc, curr) => acc + curr.positiveCount,
-      0,
-    );
-    const totalMentionsSum = aspectScoresByBranch.reduce(
-      (acc, curr) => acc + curr.totalMentions,
-      0,
-    );
-    const overallPositiveSentiment =
-      totalMentionsSum > 0 ? Number(((totalPositivesSum / totalMentionsSum) * 100).toFixed(1)) : 0;
-
-    const validPercentages = activeBranches.flatMap((b) =>
-      b.positivePercentage === null ? [] : [b.positivePercentage],
-    );
-    const maxSentiment = validPercentages.length > 0 ? Math.max(...validPercentages) : 0;
-    const minSentiment = validPercentages.length > 0 ? Math.min(...validPercentages) : 0;
-    const sentimentGap =
-      validPercentages.length >= 2 ? Number((maxSentiment - minSentiment).toFixed(1)) : null;
-
-    // --- 4. Generating insightful "Notable Differences": What distinguishes each branch from the others ---
-    const notableDifferences = [];
-
-    // Organizing data for each branch, along with its various aspects
-    const branchAspectsMap = new Map();
-    aspectScoresByBranch.forEach((item) => {
-      if (!branchAspectsMap.has(item.branchId)) {
-        branchAspectsMap.set(item.branchId, { name: item.branchName, aspects: [] });
-      }
-      branchAspectsMap
-        .get(item.branchId)
-        .aspects.push({ aspectName: item.aspectName, score: item.score });
-    });
-
-    // For each branch, we identify its strongest aspect (the highest score)
-    for (const { name: branchName, aspects } of branchAspectsMap.values()) {
-      if (aspects.length > 0) {
-        // Sort the branch aspects in descending order based on the score
-        aspects.sort((a, b) => b.score - a.score);
-        const bestAspect = aspects[0];
-
+        positivePercentage: percentage(positives, mentions),
+        totalReviews: counts.get(id) || 0,
+        status: mentions ? 'Available' : 'Insufficient data',
+      });
+      if (best)
         notableDifferences.push({
-          title: `${branchName} has its highest average in ${bestAspect.aspectName}`,
-          description: `${branchName} achieves its highest score in ${bestAspect.aspectName} with ${bestAspect.score}.`,
+          title: `${branch.name} has its highest average in ${best.aspectName}`,
+          description: `${branch.name} achieves its highest score in ${best.aspectName} with ${best.score}.`,
         });
-      }
     }
+    branchesOverview.sort((a, b) => (b.positivePercentage ?? -1) - (a.positivePercentage ?? -1));
+    const activeBranches = branchesOverview.filter((b) => b.totalReviews > 0);
+    const scoredBranches = activeBranches.filter((b) => b.positivePercentage !== null);
+    const sentimentGap =
+      scoredBranches.length >= 2
+        ? Number(
+            (
+              scoredBranches[0].positivePercentage - scoredBranches.at(-1).positivePercentage
+            ).toFixed(1),
+          )
+        : null;
 
     // If there is not enough data to generate specific insights, we provide a general message
     if (notableDifferences.length === 0 && activeBranches.length > 0) {
@@ -210,9 +167,7 @@ exports.getBranchComparison = async (req, res) => {
           branchesComparedCount: activeBranches.length,
         },
         aspectScoresByBranch,
-        branchesOverview: branchesOverview.sort(
-          (a, b) => b.positivePercentage - a.positivePercentage,
-        ),
+        branchesOverview,
         notableDifferences,
       },
     });

@@ -38,7 +38,7 @@ server/worker owner. No path to a private environment is committed.
 
 ## Replacement and acceptance
 
-`AI_MODEL_ROOT` contains `generation/`, `aspect/`, `polarity/`, each with `manifest.json`, local safetensors and tokenizer/config files. Acceptance lives separately in root `acceptance.json`. Transformers loads offline with `trust_remote_code=False`. The v5 exported DeBERTa special-token list is adapted to the pinned v4 interface, with a vocabulary-ID equality check.
+`AI_MODEL_ROOT` contains `generation/`, `aspect/`, `polarity/`, each with `manifest.json`, local safetensors and tokenizer/config files. Acceptance lives separately in root `acceptance.json`. Transformers loads offline with `trust_remote_code=False`. The pinned Transformers v5 runtime uses the exported tokenizer and checks vocabulary IDs against the declared tokenizer JSON. Prepared model directories contain only the manifest and its hashed inputs. Updating Transformers changes the runtime fingerprint and requires a new assessment before strict-mode inference.
 
 For supported architectures, prepare a new root/alias, restart Python, then assess it. New formats such as GGUF need a new adapter; API consumers stay unchanged. Acceptance is bound to artifact hashes, schemas, prompts, device, thresholds and runtime library versions. Replacements do not inherit acceptance. There is no automatic download or provider fallback.
 

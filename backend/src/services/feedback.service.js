@@ -58,9 +58,9 @@ const preview = (text) => {
   return flat.length > 120 ? `${flat.slice(0, 117).trimEnd()}...` : flat;
 };
 
-const namesById = async (Model, ids) => {
+const namesById = async (Model, businessId, ids) => {
   const rows = ids.length
-    ? await Model.find({ _id: { $in: ids } })
+    ? await Model.find({ businessId, _id: { $in: ids } })
         .select('name')
         .lean()
     : [];
@@ -82,7 +82,7 @@ const list = async (user, q) => {
     CustomerResponse.countDocuments(filter),
     CustomerResponse.find(filter)
       .select(
-        'number feedbackText submittedAt language branchId surveyId analysis.status analysis.overallSentiment analysis.aspects.name',
+        'number feedbackText submittedAt language branchId surveyId analysis.status analysis.overallSentiment analysis.aspects.name analysis.provenance.qualityStatus analysis.provenance.qualityAccepted',
       )
       .sort(sortOf(q.sort))
       .skip(skip)
@@ -92,8 +92,8 @@ const list = async (user, q) => {
   ]);
 
   const [branches, surveys] = await Promise.all([
-    namesById(Branch, unique(rows.map((r) => String(r.branchId)))),
-    namesById(Survey, unique(rows.map((r) => String(r.surveyId)))),
+    namesById(Branch, businessId, unique(rows.map((r) => String(r.branchId)))),
+    namesById(Survey, businessId, unique(rows.map((r) => String(r.surveyId)))),
   ]);
 
   const items = rows.map((r) => ({
@@ -106,6 +106,10 @@ const list = async (user, q) => {
     language: r.language,
     sentiment: r.analysis?.overallSentiment || null, // null while pending / failed / skipped: show "Analysing..." or "-"
     analysisStatus: r.analysis?.status || 'pending',
+    qualityStatus: r.analysis?.provenance?.qualityStatus ?? null,
+    qualityAccepted:
+      r.analysis?.provenance?.qualityStatus === 'accepted' &&
+      r.analysis.provenance.qualityAccepted === true,
     aspects: unique((r.analysis?.aspects || []).map((a) => a.name)),
     branch: branches.get(String(r.branchId)) || null,
     survey: surveys.get(String(r.surveyId)) || null,
@@ -207,8 +211,8 @@ const getById = async (user, id) => {
   const doc = await findOwned(businessId, id);
 
   const [branches, surveys, navigation] = await Promise.all([
-    namesById(Branch, [doc.branchId]),
-    namesById(Survey, [doc.surveyId]),
+    namesById(Branch, businessId, [doc.branchId]),
+    namesById(Survey, businessId, [doc.surveyId]),
     neighbours(doc),
   ]);
 
@@ -348,13 +352,16 @@ const SENTIMENT_LABEL = {
 const exportCsv = async (user, q) => {
   const businessId = requireBusinessId(user);
   const rows = await CustomerResponse.find(buildFilter(businessId, q))
+    .select(
+      'number submittedAt branchId surveyId language channel analysis.overallSentiment analysis.provenance.qualityStatus analysis.aspects.name feedbackText',
+    )
     .sort(sortOf(q.sort))
     .limit(EXPORT_LIMIT)
     .lean();
 
   const [branches, surveys] = await Promise.all([
-    namesById(Branch, unique(rows.map((r) => String(r.branchId)))),
-    namesById(Survey, unique(rows.map((r) => String(r.surveyId)))),
+    namesById(Branch, businessId, unique(rows.map((r) => String(r.branchId)))),
+    namesById(Survey, businessId, unique(rows.map((r) => String(r.surveyId)))),
   ]);
 
   const header = [
@@ -365,6 +372,7 @@ const exportCsv = async (user, q) => {
     'Language',
     'Source',
     'Sentiment',
+    'Analysis quality',
     'Aspects',
     'Feedback',
   ];
@@ -376,6 +384,8 @@ const exportCsv = async (user, q) => {
     r.language,
     r.channel === 'qr_code' ? 'QR code' : 'Link',
     SENTIMENT_LABEL[r.analysis?.overallSentiment] || '',
+    r.analysis?.provenance?.qualityStatus ||
+      (r.analysis?.overallSentiment || r.analysis?.aspects?.length ? 'unverified' : ''),
     unique((r.analysis?.aspects || []).map((a) => a.name)).join('; '),
     r.feedbackText || '',
   ]);

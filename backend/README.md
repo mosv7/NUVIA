@@ -30,7 +30,7 @@ Routes: `PUT /api/onboarding/business {name,type}`, `PUT /api/onboarding/setup {
 
 ## Recovery and feature scope
 
-`POST /api/auth/forgot-password {email}` returns a generic message. `POST /api/auth/verify-reset-token {token}` and `POST /api/auth/reset-password {token,password,passwordConfirmation}` handle hashed, expiring, transactionally single-use reset tokens. `MAIL_MODE=file` in development writes private JSON `{to,subject,html,text}` directly into root `.local/mail`; there is no worker. Reset URLs use `APP_ORIGIN/#/reset?token=...`. Real SMTP requires `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` and provider acceptance testing. File delivery is not inbox delivery.
+`POST /api/auth/forgot-password {email}` returns a generic message. `POST /api/auth/verify-reset-token {token}` and `POST /api/auth/reset-password {token,password,passwordConfirmation}` handle hashed, expiring, transactionally single-use reset tokens. `MAIL_MODE=file` in development writes private JSON `{to,subject,html,text}` directly into root `.local/mail`; there is no worker. Reset URLs use `APP_ORIGIN/#/reset?token=...`. Real SMTP requires `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` (legacy alias `SMTP_PASS`), `MAIL_FROM` and provider acceptance testing. SMTP uses implicit TLS on port 465 or with `SMTP_SECURE=true`, and requires STARTTLS otherwise. File delivery is not inbox delivery.
 
 Authenticated survey/template/question CRUD and publish endpoints are implemented, including `POST /api/surveys/:id/questions` and `GET /api/surveys/summary`. Public response collection, sharing/QR routes and live response analytics remain under development; statistics contain empty counts until collection exists.
 
