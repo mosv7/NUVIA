@@ -66,7 +66,9 @@ test('settings persist owner data, enforce CSRF including binary avatars and iso
   await owner
     .mutate('patch', '/api/settings/account', { name: 'Saved Owner', country: 'EG' })
     .expect(200);
-  const account = await owner.agent.get('/api/settings/account').expect('Cache-Control', 'no-store');
+  const account = await owner.agent
+    .get('/api/settings/account')
+    .expect('Cache-Control', 'no-store');
   assert.equal(account.body.data.name, 'Saved Owner');
   assert.equal((await other.agent.get('/api/settings/account')).body.data.name, 'Settings Owner');
   await owner
