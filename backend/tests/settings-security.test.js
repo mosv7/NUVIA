@@ -66,7 +66,10 @@ test('settings persist owner data, enforce CSRF including binary avatars and iso
   await owner
     .mutate('patch', '/api/settings/account', { name: 'Saved Owner', country: 'EG' })
     .expect(200);
-  assert.equal((await owner.agent.get('/api/settings/account')).body.data.name, 'Saved Owner');
+  const account = await owner.agent
+    .get('/api/settings/account')
+    .expect('Cache-Control', 'no-store');
+  assert.equal(account.body.data.name, 'Saved Owner');
   assert.equal((await other.agent.get('/api/settings/account')).body.data.name, 'Settings Owner');
   await owner
     .mutate('put', '/api/settings/language', { displayLanguage: 'ar-EG', timeZone: 'UTC' })
@@ -201,6 +204,8 @@ async function recoveryProofs(owner, email) {
     expiresAt: new Date(Date.now() + 60000),
   });
   await models.PasswordReset.create({
+    _id: owner.id,
+    tokenVersion: 0,
     email,
     tokenHash: hash(resetToken),
     expiresAt: new Date(Date.now() + 60000),
@@ -268,6 +273,10 @@ test('password changes preserve the renewed caller, revoke other devices and inv
       confirmPassword: newPassword,
     })
     .expect(200);
+  await request(app)
+    .post('/api/auth/verify-reset-token')
+    .send({ token: proofs.resetToken })
+    .expect(400);
   await owner.agent.get('/api/auth/me').expect(200);
   await request(app)
     .get('/api/auth/me')

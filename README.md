@@ -10,8 +10,7 @@ The connected owner assistant now retrieves stored feedback through protected
 `/api/ai/assistant` routes and links to real source details. Its page and floating
 panel preserve the existing EN/AR design. Explicit `AI_ASSISTANT_PROVIDER=groq`
 uses independently configured Groq answers with experimental quality disclosure;
-statistics are calculated in Node and answers contain source quotations. This
-does not connect the full feedback list or aggregate analytics. See
+statistics are calculated in Node and answers contain source quotations. The feedback list and aggregate analytics use their own protected APIs. See
 [assistant setup and limits](docs/development/groq-assistant.md).
 
 Use Node >=22.13 and pnpm 11.25.0. Python and Docker are optional.
@@ -34,6 +33,8 @@ Open [the local app](http://127.0.0.1:5173/). `pnpm dev` owns web + backend proc
 Browser requests use same-origin `/api` through Vite/nginx. Keep `APP_ORIGIN=http://127.0.0.1:5173` exact unless configuring another origin. Registration signs in directly and sends an address verification link when mail is configured. Owners can continue setup and verify their address later. In development, `MAIL_MODE=file` writes verification and password-reset emails to private JSON files under `.local/mail`. Open the link in the corresponding `text` field locally. These files are not inbox delivery. SMTP requires provider configuration and separate acceptance testing.
 
 ## Preview, tests and optional services
+
+The landing demo opens a bilingual sample workspace. To offer scheduled walkthroughs, set `VITE_DEMO_BOOKING_URL` to the public HTTPS scheduling page in the web build environment. Visitors enter their details on the configured scheduler.
 
 Use `pnpm dev:web` and `/preview/#/dashboard`, `/preview/#/feedbacks` or `/preview/#/customer-feedback` for design samples. Preview behavior does not establish working survey collection or AI. `pnpm build` builds `apps/web/dist`; `pnpm preview` serves that build without starting the backend.
 

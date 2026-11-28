@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { startConnectedFixture } from './backend-fixture.mjs';
+import { runLandingScenario } from './landing.spec.mjs';
 import { runAccountScenario } from './accounts.spec.mjs';
 import { runSecurityScenario } from './security.spec.mjs';
 import { runAssistantScenario } from './assistant.spec.mjs';
@@ -23,6 +24,7 @@ try {
   });
   const output = resolve('test-results/accounts');
   await mkdir(output, { recursive: true });
+  await runLandingScenario({ browser, ...fixture, output });
   await runAccountScenario({ browser, ...fixture, output });
   await runSecurityScenario({ browser, ...fixture, output });
   await runAssistantScenario({ browser, ...fixture, output });

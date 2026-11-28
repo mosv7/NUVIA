@@ -1,3 +1,5 @@
+import { exceedsPasswordLimit } from '../../validation/auth.js';
+import { en, ar as arabicCopy } from '../../lib/i18n/auth-copy.js';
 import UiArrow from '../../components/ui/UiArrow.jsx';
 import { I } from './WorkspacePrimitives.jsx';
 
@@ -180,6 +182,8 @@ export default function renderSecurityPages(model) {
                     'Use 12+ characters with a letter, number and symbol.',
                     'استخدم ١٢ حرفًا على الأقل مع حرف ورقم ورمز.',
                   );
+                if (exceedsPasswordLimit(draft.password))
+                  e.password = L(en.longPassword, arabicCopy.longPassword);
                 if (draft.password !== draft.confirm)
                   e.confirm = L('Passwords do not match.', 'كلمتا المرور غير متطابقتين.');
                 setError(e);

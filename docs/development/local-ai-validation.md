@@ -199,3 +199,7 @@ five English labels and two of five Arabic labels. It missed the Arabic neutral
 case and both Arabic mixed cases. This small diagnostic does not measure
 representative production accuracy. The runtime threshold and acceptance gates
 were preserved.
+
+## November runtime update
+
+The dependency update to Transformers 5.10.4 was exercised on CPU with PyTorch 2.14.1 and the prepared local models. The Qwen generation adapter returned text for a synthetic prompt. Both DeBERTa models loaded, and all eight pre-existing bilingual analysis fixtures passed schema and source validation. Six matched their semantic expectations. The mixed English and Arabic examples both produced negative overall sentiment, as in the earlier run. The runtime update changes the assessment fingerprint. Strict-mode acceptance remains gated.

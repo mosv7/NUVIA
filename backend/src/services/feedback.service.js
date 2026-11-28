@@ -58,9 +58,9 @@ const preview = (text) => {
   return flat.length > 120 ? `${flat.slice(0, 117).trimEnd()}...` : flat;
 };
 
-const namesById = async (Model, ids) => {
+const namesById = async (Model, businessId, ids) => {
   const rows = ids.length
-    ? await Model.find({ _id: { $in: ids } })
+    ? await Model.find({ businessId, _id: { $in: ids } })
         .select('name')
         .lean()
     : [];
@@ -92,8 +92,8 @@ const list = async (user, q) => {
   ]);
 
   const [branches, surveys] = await Promise.all([
-    namesById(Branch, unique(rows.map((r) => String(r.branchId)))),
-    namesById(Survey, unique(rows.map((r) => String(r.surveyId)))),
+    namesById(Branch, businessId, unique(rows.map((r) => String(r.branchId)))),
+    namesById(Survey, businessId, unique(rows.map((r) => String(r.surveyId)))),
   ]);
 
   const items = rows.map((r) => ({
@@ -211,8 +211,8 @@ const getById = async (user, id) => {
   const doc = await findOwned(businessId, id);
 
   const [branches, surveys, navigation] = await Promise.all([
-    namesById(Branch, [doc.branchId]),
-    namesById(Survey, [doc.surveyId]),
+    namesById(Branch, businessId, [doc.branchId]),
+    namesById(Survey, businessId, [doc.surveyId]),
     neighbours(doc),
   ]);
 
@@ -352,13 +352,16 @@ const SENTIMENT_LABEL = {
 const exportCsv = async (user, q) => {
   const businessId = requireBusinessId(user);
   const rows = await CustomerResponse.find(buildFilter(businessId, q))
+    .select(
+      'number submittedAt branchId surveyId language channel analysis.overallSentiment analysis.provenance.qualityStatus analysis.aspects.name feedbackText',
+    )
     .sort(sortOf(q.sort))
     .limit(EXPORT_LIMIT)
     .lean();
 
   const [branches, surveys] = await Promise.all([
-    namesById(Branch, unique(rows.map((r) => String(r.branchId)))),
-    namesById(Survey, unique(rows.map((r) => String(r.surveyId)))),
+    namesById(Branch, businessId, unique(rows.map((r) => String(r.branchId)))),
+    namesById(Survey, businessId, unique(rows.map((r) => String(r.surveyId)))),
   ]);
 
   const header = [

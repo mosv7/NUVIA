@@ -6,18 +6,6 @@ import pytest
 from app.models.artifacts import read_manifest
 
 
-def test_v5_extra_special_tokens_keep_the_same_ids_in_v4_loader(tmp_path):
-    from app.models.artifacts import tokenizer_compat_options
-
-    (tmp_path / "tokenizer_config.json").write_text(
-        json.dumps({"extra_special_tokens": ["[CLS]", "[SEP]"]})
-    )
-    assert tokenizer_compat_options(tmp_path) == {
-        "extra_special_tokens": {},
-        "additional_special_tokens": ["[CLS]", "[SEP]"],
-    }
-
-
 def test_package_hash_and_path_validation(tmp_path):
     (tmp_path / "model.safetensors").write_bytes(b"fixture")
     manifest = {
@@ -30,6 +18,11 @@ def test_package_hash_and_path_validation(tmp_path):
     path = tmp_path / "manifest.json"
     path.write_text(json.dumps(manifest))
     assert read_manifest(path)["alias"] == "fixture"
+    auxiliary = tmp_path / "chat_template.jinja"
+    auxiliary.write_text("unlisted template")
+    with pytest.raises(ValueError, match="Undeclared model input"):
+        read_manifest(path)
+    auxiliary.unlink()
     (tmp_path / "model.safetensors").write_bytes(b"changed")
     with pytest.raises(ValueError):
         read_manifest(path)

@@ -46,7 +46,7 @@ surveys and 409 if the survey is unavailable for sharing. A branch that cannot r
 its own link returns 404 on the QR endpoint. Both results use `Cache-Control: no-store`.
 Previously shared links still use the survey's current public availability state.
 
-Reset tokens are single-use. Development file mail writes private `{text}` messages directly to root `.local/mail` without a worker. SMTP requires explicit configuration and testing. Old UUID account/workspace data is not automatically migrated into the ObjectId backend. Read [backend operations](../development/backend.md) before choosing a database.
+Reset links are single-use and bound to the original owner, email and credential version. A password change or global sign-out invalidates outstanding links. Links issued before owner binding require a fresh recovery request. Development file mail writes private `{text}` messages directly to root `.local/mail` without a worker. SMTP requires explicit configuration and testing. Old UUID account/workspace data is not automatically migrated into the ObjectId backend. Read [backend operations](../development/backend.md) before choosing a database.
 
 ## Signup email verification
 

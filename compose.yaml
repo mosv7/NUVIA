@@ -28,6 +28,7 @@ services:
       target: api
     environment:
       NODE_ENV: development
+      TRUST_SINGLE_PROXY: 'true'
       HOST: 0.0.0.0
       PORT: 3001
       MONGODB_URI: mongodb://mongo:27017/?replicaSet=nuvia

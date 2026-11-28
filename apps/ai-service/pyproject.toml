@@ -15,7 +15,7 @@ inference = [
     "safetensors>=0.6.2",
     "sentencepiece>=0.2.1",
     "torch>=2.6,<3",
-    "transformers==4.57.1",
+    "transformers==5.10.4",
 ]
 
 [dependency-groups]

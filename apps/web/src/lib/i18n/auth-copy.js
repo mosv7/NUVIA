@@ -44,6 +44,8 @@ export const en = {
   help: 'Help center',
   required: 'This field is required.',
   invalidEmail: 'Enter a valid email address.',
+  longPassword:
+    'Use at most 64 characters and 72 UTF-8 bytes. Some characters use more than one byte.',
   weakPassword: 'Use at least 8 characters, including a letter and a number.',
   mismatch: 'Passwords do not match.',
   termsError: 'You must agree to the terms.',
@@ -126,6 +128,7 @@ export const ar = {
   help: 'مركز المساعدة',
   required: 'هذا الحقل مطلوب.',
   invalidEmail: 'أدخل بريدًا إلكترونيًا صالحًا.',
+  longPassword: 'الحد الأقصى ٦٤ حرفًا و٧٢ بايت بترميز UTF-8. بعض الحروف تستخدم أكثر من بايت.',
   weakPassword: 'استخدم ٨ أحرف على الأقل، تتضمن حرفًا إنجليزيًا ورقمًا.',
   mismatch: 'كلمتا المرور غير متطابقتين.',
   termsError: 'يجب الموافقة على الشروط.',
